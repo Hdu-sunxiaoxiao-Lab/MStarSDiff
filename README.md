@@ -4,11 +4,10 @@ Code for *MStarSDiff: Motion-Feature-Driven Conditional Diffusion for Satellite 
 
 ## Setup
 
-From the repository root, install the dependencies in a Python 3.10 environment with a CUDA-capable GPU. The model uses the motion-conditioned U-Net from [STDiff's CustomDiffusers](https://github.com/XiYe20/CustomDiffusers).
+From the repository root, install the dependencies in a Python 3.10 environment with a CUDA-capable GPU. 
 
 ```bash
 python -m pip install "pip<24.1"
-python -m pip install -r requirements.txt "huggingface-hub<0.26" "git+https://github.com/XiYe20/CustomDiffusers.git"
 ```
 
 ## Training and evaluation
