@@ -1,0 +1,98 @@
+Env:
+    output_dir: '/root/autodl-tmp/STD/cloud_multi_scale'  # 输出目录
+    logger: 'tensorboard'  # 日志记录器
+    resume_ckpt: null  # 恢复检查点路径
+    stdiff_init_ckpt: null  # 初始化检查点路径
+
+Dataset:
+    name: 'MP4'  # 数据集名称，与你在代码中添加的判断条件一致
+    dir: "/root/autodl-tmp/train/type1"  # MP4视频文件目录
+    dir_test: "/root/autodl-tmp/val/type1"  # MP4视频文件目录
+    phase: 'deploy'  # 训练阶段
+    dev_set_size: null  # 开发集大小
+    batch_size: 14  # 批次大小
+    num_workers: 16  # 数据加载线程数
+    num_channels: 3  # 视频通道数 (RGB为3，灰度为1)
+    image_size: 64  # 图像尺寸
+    num_observed_frames: 8  # 观察帧数 (从8减小到4)
+    num_predict_frames: 4  # 预测帧数 (从4减小到2)
+    test_num_observed_frames: 8  # 测试时观察帧数 (从8减小到4)
+    test_num_predict_frames: 4  # 测试时预测帧数 (从4减小到2)
+    rand_Tp: 4  # 随机预测帧数 (从4减小到2)
+    rand_predict: True  # 是否随机预测
+    half_fps: False  # 是否半帧率
+    # 现有参数...
+    cloud_type_path: "/root/autodl-tmp/train/type2"  # 云类型数据路径
+    cloud_type_path_test: "/root/autodl-tmp/val/type2"  # 云类型数据路径
+    num_cloud_types: 10  # 云类型数量
+
+STDiff:
+    Diffusion:
+        prediction_type: 'epsilon'  # 预测类型
+        ddpm_num_steps: 1000  # 扩散步骤数
+        ddpm_num_inference_steps: 100  # 推理步骤数
+        ddpm_beta_schedule: 'linear'  # Beta调度
+
+        unet_config:
+            sample_size: 64  # 样本尺寸
+            in_channels: 6  # 输入通道数 (观察帧通道数 + 运动编码器输出通道数)
+            out_channels: 3  # 输出通道数 (与视频通道数一致)
+            m_channels: 256  # 模型通道数
+            layers_per_block: 2  # 每个块的层数
+            # 64分辨率配置
+            block_out_channels: [128, 256, 256, 512, 512]
+            down_block_types: ["DownBlock2D","AttnDownBlock2D","AttnDownBlock2D", "AttnDownBlock2D", "AttnDownBlock2D"]
+            up_block_types: ["AttnUpBlock2D", "AttnUpBlock2D","AttnUpBlock2D", "AttnUpBlock2D", "UpBlock2D"]
+            attention_head_dim: [null, 128, 128, 128, 128]
+
+    DiffNet:
+        autoregressive: True  # 自回归模式
+        super_res_training: False  # 超分辨率训练
+        MotionEncoder:
+            learn_diff_image: True  # 学习差异图像
+            image_size: 64  # 图像尺寸
+            in_channels: 3  # 输入通道数 (与视频通道数一致)
+            model_channels: 64  # 模型通道数 (保持不变)
+            n_downs: 2  # 下采样层数
+            # 现有参数...
+            # 'base' 'cloud_aware' 'multi_scale' 'cloud_multi_scale':
+            encoder_type: "cloud_multi_scale"  # 使用的编码器类型
+            num_cloud_types: 10  # 云类型数量
+        DiffUnet:
+            n_layers: 2  # 层数
+            nonlinear: 'tanh'  # 非线性激活函数
+        Int:
+            sde: True  # 使用SDE
+            method: 'euler_heun'  # 积分方法
+            sde_options:
+                noise_type: 'diagonal'  # 噪声类型
+                sde_type: "stratonovich"  # SDE类型
+                dt: 0.1  # 时间步长
+                rtol: 1e-3  # 相对容差
+                atol: 1e-3  # 绝对容差
+                adaptive: False  # 自适应步长
+            ode_options:
+                step_size: 0.1  # 步长
+                norm: null  # 范数
+
+Training:
+    use_ema: True  # 使用EMA
+    ema_inv_gamma: 1.0  # EMA逆伽马
+    ema_power: 0.75  # EMA幂
+    ema_max_decay: 0.9999  # EMA最大衰减
+
+    learning_rate: 1e-4  # 学习率
+    lr_scheduler: 'cosine_with_restarts'  # 学习率调度器
+    lr_warmup_steps: 500  # 学习率预热步数
+    num_cycles: 2  # 周期数
+    adam_betas: [0.95, 0.999]  # Adam优化器betas
+    adam_weight_decay: 1e-6  # Adam权重衰减
+    adam_epsilon: 1e-8  # Adam epsilon
+
+    epochs: 100  # 训练轮数
+    save_images_epochs: 1  # 保存图像间隔
+    save_model_epochs: 1  # 保存模型间隔
+    checkpointing_steps: 10000  # 检查点保存步数
+
+    gradient_accumulation_steps: 1  # 梯度累积步数 (从1增加到2)
+    mixed_precision: "no"  # 混合精度 (从"no"改为"fp16")

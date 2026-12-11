@@ -1,0 +1,48 @@
+Dataset:
+    name: 'MP4'
+    dir: "/root/autodl-tmp/train/type1"  # MP4视频文件目录
+    dir_test: "/root/autodl-tmp/val/type1"  # MP4视频文件目录
+    phase: 'test'
+    dev_set_size: null
+    batch_size: 128
+    num_workers: 16
+    num_channels: 3
+    image_size: 64
+    num_observed_frames: 8
+    num_predict_frames: 4
+    test_num_observed_frames: 8
+    test_num_predict_frames: 4
+    rand_Tp: null
+    rand_predict: False
+    half_fps: False
+    # 现有参数...
+    cloud_type_path: "/root/autodl-tmp/train/type2"  # 云类型数据路径
+    cloud_type_path_test: "/root/autodl-tmp/val/type2"  # 云类型数据路径
+    num_cloud_types: 10  # 云类型数量
+
+STDiff:
+    Diffusion:
+        unet_config:
+            sample_size: 64
+    DiffNet:
+        MotionEncoder:
+            image_size: 64
+            # 现有参数...
+            # 'base' 'cloud_aware' 'multi_scale' 'cloud_multi_scale':
+            encoder_type: "cloud_multi_scale"  # 使用的编码器类型
+            num_cloud_types: 10  # 云类型数量
+
+TestCfg:
+    ckpt_path: "/root/autodl-tmp/STD/cloud_multi_scale"
+    test_results_path: "/root/autodl-tmp/STD/cloud_multi_scale_test"
+    scheduler: 
+        name: 'DDPM' #'DPMMS' or 'DDPM'
+        sample_steps: 100
+
+    fps: 1
+    metrics: ['PSNR', 'SSIM', 'LPIPS', 'InterLPIPS', 'MSE']
+    random_predict:
+        first_pred_sample_num: 8
+        first_pred_parralle_bs: 1
+        sample_num: 4
+        fix_init_noise: False
